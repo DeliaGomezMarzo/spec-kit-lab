@@ -1,0 +1,25 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model DiceRoll {
+  id                String   @id @default(uuid())
+  expression        String
+  results           Json     // Array of RollResult objects
+  total             Int
+  timestamp         DateTime @default(now())
+  advantageMode     String   @default("none") // "none" | "advantage" | "disadvantage"
+  randomSourceType  String   @default("standard") // "standard" | "cryptographic"
+  metadata          Json?    // Optional additional data
+
+  @@index([timestamp])
+  @@map("dice_rolls")
+}

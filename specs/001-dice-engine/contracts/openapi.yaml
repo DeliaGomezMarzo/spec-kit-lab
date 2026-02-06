@@ -1,0 +1,453 @@
+openapi: 3.0.1
+info:
+  title: Dice Rolling Engine API
+  description: |
+    REST API for rolling dice using standard notation (e.g., "2d6", "1d20+5", "2d6+1d4+3").
+
+    Supports:
+    - Basic dice rolling (2d6, 1d20, etc.)
+    - Complex expressions with multiple dice types and modifiers (2d6+1d4+3)
+    - D&D 5e advantage/disadvantage mechanics
+    - Cryptographically secure random number generation
+
+    All endpoints follow REST conventions and return appropriate HTTP status codes.
+    Response times are guaranteed to be under 200ms for normal load conditions.
+  version: 1.0.0
+  contact:
+    name: API Support
+    email: support@dicengine.example.com
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: http://localhost:3000
+    description: Local development server
+  - url: https://api.dicengine.example.com
+    description: Production server
+
+tags:
+  - name: Dice
+    description: Dice rolling operations
+  - name: History
+    description: Roll history and statistics
+  - name: Health
+    description: API health and status
+
+paths:
+  /api/dice/roll:
+    post:
+      tags:
+        - Dice
+      summary: Roll dice using standard dice notation
+      description: |
+        Parse and execute a dice expression, returning individual rolls and total.
+
+        **Supported Notation**:
+        - Basic: "2d6", "1d20", "3d8"
+        - With modifiers: "1d20+5", "2d6-2", "3d8+1d4+2"
+        - Advantage: "1d20" with `advantageMode: "advantage"`
+        - Disadvantage: "1d20" with `advantageMode: "disadvantage"`
+
+        **Limits**:
+        - Max expression length: 1000 characters
+        - Max dice per expression: 1000
+        - Max sides per die: 1000000
+
+        **Performance**: Guaranteed < 200ms response time under normal load.
+      operationId: rollDice
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DiceRollRequest"
+            examples:
+              basicRoll:
+                summary: Basic dice roll
+                value:
+                  expression: "2d6"
+                  randomSourceType: "standard"
+              complexExpression:
+                summary: Complex expression with modifiers
+                value:
+                  expression: "2d6+1d4+3"
+                  randomSourceType: "standard"
+              advantage:
+                summary: D&D 5e advantage roll
+                value:
+                  expression: "1d20"
+                  advantageMode: "advantage"
+                  randomSourceType: "standard"
+              cryptoSecure:
+                summary: Cryptographically secure roll
+                value:
+                  expression: "1d20+5"
+                  randomSourceType: "cryptographic"
+      responses:
+        "200":
+          description: Dice rolled successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DiceRoll"
+              examples:
+                basicRoll:
+                  summary: Basic 2d6 roll
+                  value:
+                    id: "550e8400-e29b-41d4-a716-446655440000"
+                    expression: "2d6"
+                    results:
+                      - diceCount: 2
+                        diceSides: 6
+                        individualRolls: [4, 5]
+                        subtotal: 9
+                        rollType: "dice"
+                    total: 9
+                    timestamp: "2026-02-06T10:30:00Z"
+                    advantageMode: "none"
+                    randomSourceType: "standard"
+                complexExpression:
+                  summary: Complex expression result
+                  value:
+                    id: "550e8400-e29b-41d4-a716-446655440001"
+                    expression: "2d6+1d4+3"
+                    results:
+                      - diceCount: 2
+                        diceSides: 6
+                        individualRolls: [3, 6]
+                        subtotal: 9
+                        rollType: "dice"
+                      - diceCount: 1
+                        diceSides: 4
+                        individualRolls: [2]
+                        subtotal: 2
+                        rollType: "dice"
+                      - diceCount: 0
+                        diceSides: 0
+                        individualRolls: []
+                        subtotal: 3
+                        rollType: "modifier"
+                    total: 14
+                    timestamp: "2026-02-06T10:31:00Z"
+                    advantageMode: "none"
+                    randomSourceType: "standard"
+        "400":
+          description: Invalid request (malformed expression or exceeds limits)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                invalidNotation:
+                  summary: Invalid dice notation
+                  value:
+                    error: "ValidationError"
+                    message: "Invalid dice notation format"
+                    details: "Expression 'abc' does not match dice notation pattern"
+                    timestamp: "2026-02-06T10:32:00Z"
+                tooManyDice:
+                  summary: Exceeds dice limit
+                  value:
+                    error: "ValidationError"
+                    message: "Too many dice in expression"
+                    details: "Expression contains 1500 dice (max 1000)"
+                    timestamp: "2026-02-06T10:33:00Z"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                serverError:
+                  summary: Unexpected server error
+                  value:
+                    error: "InternalServerError"
+                    message: "An unexpected error occurred"
+                    details: "Contact support if the problem persists"
+                    timestamp: "2026-02-06T10:34:00Z"
+
+  /api/dice/history/{id}:
+    get:
+      tags:
+        - History
+      summary: Get a specific roll by ID
+      description: Retrieve details of a previously executed roll
+      operationId: getRollById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: UUID of the roll to retrieve
+          schema:
+            type: string
+            format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+      responses:
+        "200":
+          description: Roll found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DiceRoll"
+        "404":
+          description: Roll not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                error: "NotFoundError"
+                message: "Roll not found"
+                details: "No roll exists with ID 550e8400-e29b-41d4-a716-446655440000"
+                timestamp: "2026-02-06T10:35:00Z"
+        "400":
+          description: Invalid UUID format
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                error: "ValidationError"
+                message: "Invalid UUID format"
+                details: "ID must be a valid UUID"
+                timestamp: "2026-02-06T10:36:00Z"
+
+  /api/dice/history:
+    get:
+      tags:
+        - History
+      summary: Get recent roll history
+      description: Retrieve a paginated list of recent rolls, ordered by timestamp (newest first)
+      operationId: getRollHistory
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          description: Maximum number of rolls to return
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+          example: 20
+        - name: offset
+          in: query
+          required: false
+          description: Number of rolls to skip (for pagination)
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+          example: 0
+      responses:
+        "200":
+          description: Roll history retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  rolls:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/DiceRoll"
+                  total:
+                    type: integer
+                    description: Total number of rolls in history
+                  limit:
+                    type: integer
+                    description: Limit applied to this query
+                  offset:
+                    type: integer
+                    description: Offset applied to this query
+              example:
+                rolls:
+                  - id: "550e8400-e29b-41d4-a716-446655440002"
+                    expression: "1d20+5"
+                    results:
+                      - diceCount: 1
+                        diceSides: 20
+                        individualRolls: [17]
+                        subtotal: 17
+                        rollType: "dice"
+                      - diceCount: 0
+                        diceSides: 0
+                        individualRolls: []
+                        subtotal: 5
+                        rollType: "modifier"
+                    total: 22
+                    timestamp: "2026-02-06T10:37:00Z"
+                    advantageMode: "none"
+                    randomSourceType: "standard"
+                total: 150
+                limit: 20
+                offset: 0
+        "400":
+          description: Invalid query parameters
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/health:
+    get:
+      tags:
+        - Health
+      summary: Health check endpoint
+      description: Returns API health status and version information
+      operationId: healthCheck
+      responses:
+        "200":
+          description: API is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    enum: [healthy]
+                  version:
+                    type: string
+                    description: API version
+                  timestamp:
+                    type: string
+                    format: date-time
+                  uptime:
+                    type: integer
+                    description: Server uptime in seconds
+              example:
+                status: "healthy"
+                version: "1.0.0"
+                timestamp: "2026-02-06T10:38:00Z"
+                uptime: 3600
+
+components:
+  schemas:
+    DiceRollRequest:
+      type: object
+      required:
+        - expression
+      properties:
+        expression:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          description: Dice notation expression (e.g., "2d6", "1d20+5")
+          example: "2d6+3"
+        advantageMode:
+          type: string
+          enum: [none, advantage, disadvantage]
+          default: none
+          description: D&D 5e advantage/disadvantage mode
+        randomSourceType:
+          type: string
+          enum: [standard, cryptographic]
+          default: standard
+          description: Type of random number generator to use
+        metadata:
+          type: object
+          description: Optional metadata (user ID, session ID, etc.)
+          additionalProperties: true
+          maxProperties: 20
+          example:
+            userId: "user123"
+            sessionId: "session456"
+
+    DiceRoll:
+      type: object
+      required:
+        - id
+        - expression
+        - results
+        - total
+        - timestamp
+        - advantageMode
+        - randomSourceType
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique identifier for this roll
+        expression:
+          type: string
+          description: Original dice notation expression
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/RollResult"
+          description: Individual results for each dice group
+        total:
+          type: integer
+          description: Grand total of all dice plus modifiers
+        timestamp:
+          type: string
+          format: date-time
+          description: When the roll was executed
+        advantageMode:
+          type: string
+          enum: [none, advantage, disadvantage]
+          description: Advantage/disadvantage mode used
+        randomSourceType:
+          type: string
+          enum: [standard, cryptographic]
+          description: Random number generator type used
+        metadata:
+          type: object
+          description: Optional metadata
+          additionalProperties: true
+
+    RollResult:
+      type: object
+      required:
+        - diceCount
+        - diceSides
+        - individualRolls
+        - subtotal
+        - rollType
+      properties:
+        diceCount:
+          type: integer
+          minimum: 0
+          maximum: 1000
+          description: Number of dice rolled in this group
+        diceSides:
+          type: integer
+          minimum: 0
+          maximum: 1000000
+          description: Number of sides per die
+        individualRolls:
+          type: array
+          items:
+            type: integer
+          description: Result of each individual die
+        subtotal:
+          type: integer
+          description: Sum of all individual rolls in this group
+        rollType:
+          type: string
+          enum: [dice, modifier]
+          description: Whether this is a dice roll or a modifier
+
+    ErrorResponse:
+      type: object
+      required:
+        - error
+        - message
+        - timestamp
+      properties:
+        error:
+          type: string
+          description: Error type (e.g., ValidationError, NotFoundError)
+        message:
+          type: string
+          description: Human-readable error message
+        details:
+          type: string
+          description: Additional error details
+        timestamp:
+          type: string
+          format: date-time
+          description: When the error occurred

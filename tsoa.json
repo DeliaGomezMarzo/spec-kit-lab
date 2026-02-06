@@ -1,0 +1,25 @@
+{
+  "entryFile": "src/server.ts",
+  "noImplicitAdditionalProperties": "throw-on-extras",
+  "controllerPathGlobs": ["src/controllers/**/*.ts"],
+  "spec": {
+    "outputDirectory": "src/generated",
+    "specVersion": 3,
+    "name": "Dice Rolling Engine API",
+    "description": "REST API for dice rolling with support for standard notation, complex expressions, advantage/disadvantage, and cryptographic RNG",
+    "version": "1.0.0",
+    "contact": {
+      "name": "API Support"
+    },
+    "tags": [
+      {
+        "name": "Dice Rolling",
+        "description": "Endpoints for rolling dice and retrieving roll history"
+      }
+    ]
+  },
+  "routes": {
+    "routesDir": "src/generated",
+    "middleware": "express"
+  }
+}

@@ -1,0 +1,1 @@
+{"version":3,"file":"RandomSource.d.ts","sourceRoot":"","sources":["RandomSource.ts"],"names":[],"mappings":"AAKA,OAAO,EAAE,gBAAgB,EAAE,MAAM,8BAA8B,CAAC;AAEhE,qBAAa,YAAY;IACvB,OAAO,CAAC,IAAI,CAAmB;gBAEnB,IAAI,GAAE,gBAA6B;IAI/C;;;;OAIG;IACH,IAAI,CAAC,KAAK,EAAE,MAAM,GAAG,MAAM;IAU3B;;;OAGG;IACH,OAAO,IAAI,gBAAgB;CAG5B"}

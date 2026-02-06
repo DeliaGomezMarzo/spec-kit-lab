@@ -417,3 +417,17 @@ FodyWeavers.xsd
 *.msix
 *.msm
 *.msp
+
+# Node.js / TypeScript project artifacts
+dist/
+build/
+*.log
+coverage/
+.env.local
+.env.*.local
+*.tsbuildinfo
+
+# Package manager lock files (optional - uncomment if you want to ignore)
+# package-lock.json
+# yarn.lock
+# pnpm-lock.yaml
